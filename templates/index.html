@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>한국 주식 대시보드 - 상위 50개</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .controls {
+            padding: 20px 30px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .search-filter {
+            display: flex;
+            gap: 10px;
+            flex: 1;
+            min-width: 300px;
+        }
+
+        .search-box {
+            flex: 1;
+            padding: 10px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 25px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .search-box:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .filter-select {
+            padding: 10px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 25px;
+            font-size: 14px;
+            background: white;
+            cursor: pointer;
+            transition: border-color 0.3s;
+        }
+
+        .filter-select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .date-input {
+            padding: 10px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 25px;
+            font-size: 14px;
+            background: white;
+            cursor: pointer;
+            transition: border-color 0.3s;
+            font-family: inherit;
+        }
+
+        .date-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .refresh-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .refresh-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .refresh-btn:active {
+            transform: translateY(0);
+        }
+
+        .loading {
+            text-align: center;
+            padding: 50px;
+            font-size: 1.2em;
+            color: #666;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .table-container {
+            overflow-x: auto;
+            padding: 20px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+
+        thead {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        th {
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 15px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        tbody tr {
+            transition: background-color 0.2s;
+        }
+
+        tbody tr:hover {
+            background-color: #f8f9fa;
+        }
+
+        .rank {
+            font-weight: bold;
+            color: #667eea;
+            font-size: 1.1em;
+        }
+
+        .code {
+            font-family: 'Courier New', monospace;
+            color: #666;
+        }
+
+        .name {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .market {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.85em;
+            font-weight: 600;
+        }
+
+        .market.kospi {
+            background: #e3f2fd;
+            color: #1976d2;
+        }
+
+        .market.kosdaq {
+            background: #fff3e0;
+            color: #f57c00;
+        }
+
+        .market.konex {
+            background: #f3e5f5;
+            color: #7b1fa2;
+        }
+
+        .price {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .change {
+            font-weight: 600;
+        }
+
+        .change.positive {
+            color: #d32f2f;
+        }
+
+        .change.negative {
+            color: #1976d2;
+        }
+
+        .change.zero {
+            color: #666;
+        }
+
+        .volume, .market-cap {
+            color: #666;
+        }
+
+        .error {
+            text-align: center;
+            padding: 50px;
+            color: #d32f2f;
+            font-size: 1.1em;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            padding: 20px 30px;
+            background: #f8f9fa;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 0.9em;
+            margin-top: 5px;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8em;
+            }
+
+            th, td {
+                padding: 10px 8px;
+                font-size: 12px;
+            }
+
+            .price {
+                font-size: 1em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 한국 주식 대시보드</h1>
+            <p>가격 기준 상위 50개 종목</p>
+        </div>
+
+        <div class="controls">
+            <div class="search-filter">
+                <input type="date" id="date-input" class="date-input" title="조회할 날짜를 선택하세요">
+                <input type="text" id="search-input" placeholder="종목명 또는 코드 검색..." class="search-box">
+                <select id="market-filter" class="filter-select">
+                    <option value="all">전체 시장</option>
+                    <option value="KOSPI">코스피</option>
+                    <option value="KOSDAQ">코스닥</option>
+                    <option value="KONEX">코넥스</option>
+                </select>
+            </div>
+            <button class="refresh-btn" onclick="loadStocks()">🔄 새로고침</button>
+        </div>
+
+        <div id="content">
+            <div class="loading">
+                <div class="spinner"></div>
+                <p>주식 데이터를 불러오는 중...</p>
+            </div>
+        </div>
+
+        <div class="stats" id="stats" style="display: none;">
+            <div class="stat-item">
+                <div class="stat-value" id="total-count">0</div>
+                <div class="stat-label">총 종목 수</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="avg-price">0</div>
+                <div class="stat-label">평균 가격</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="last-update">-</div>
+                <div class="stat-label">마지막 업데이트</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function formatNumber(num) {
+            return new Intl.NumberFormat('ko-KR').format(num);
+        }
+
+        function formatMarket(market) {
+            const marketMap = {
+                'KOSPI': { class: 'kospi', text: '코스피' },
+                'KOSDAQ': { class: 'kosdaq', text: '코스닥' },
+                'KONEX': { class: 'konex', text: '코넥스' }
+            };
+            const info = marketMap[market] || { class: '', text: market };
+            return `<span class="market ${info.class}">${info.text}</span>`;
+        }
+
+        function formatChange(change, changeRate) {
+            const sign = change > 0 ? '+' : '';
+            const className = change > 0 ? 'positive' : change < 0 ? 'negative' : 'zero';
+            return `<span class="change ${className}">${sign}${formatNumber(change)} (${sign}${changeRate.toFixed(2)}%)</span>`;
+        }
+
+        function formatDate(dateStr) {
+            if (!dateStr) return '-';
+            const year = dateStr.substring(0, 4);
+            const month = dateStr.substring(4, 6);
+            const day = dateStr.substring(6, 8);
+            return `${year}-${month}-${day}`;
+        }
+
+        let allStocks = [];
+        let currentSort = { field: 'rank', order: 'asc' };
+
+        function filterAndDisplayStocks() {
+            const searchTerm = document.getElementById('search-input').value.toLowerCase();
+            const marketFilter = document.getElementById('market-filter').value;
+            
+            let filtered = allStocks.filter(stock => {
+                const matchesSearch = stock.name.toLowerCase().includes(searchTerm) || 
+                                     stock.code.toLowerCase().includes(searchTerm);
+                const matchesMarket = marketFilter === 'all' || stock.market === marketFilter;
+                return matchesSearch && matchesMarket;
+            });
+            
+            displayStocks(filtered);
+            updateStats(filtered);
+        }
+
+        function sortTable(field) {
+            if (currentSort.field === field) {
+                currentSort.order = currentSort.order === 'asc' ? 'desc' : 'asc';
+            } else {
+                currentSort.field = field;
+                currentSort.order = 'asc';
+            }
+            
+            allStocks.sort((a, b) => {
+                let aVal = a[field];
+                let bVal = b[field];
+                
+                if (typeof aVal === 'string') {
+                    aVal = aVal.toLowerCase();
+                    bVal = bVal.toLowerCase();
+                }
+                
+                if (currentSort.order === 'asc') {
+                    return aVal > bVal ? 1 : aVal < bVal ? -1 : 0;
+                } else {
+                    return aVal < bVal ? 1 : aVal > bVal ? -1 : 0;
+                }
+            });
+            
+            filterAndDisplayStocks();
+        }
+
+        function loadStocks() {
+            const content = document.getElementById('content');
+            const dateInput = document.getElementById('date-input');
+            
+            content.innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p>주식 데이터를 불러오는 중...</p>
+                </div>
+            `;
+
+            // 날짜 파라미터 준비 (YYYY-MM-DD -> YYYYMMDD)
+            let dateParam = '';
+            if (dateInput.value) {
+                // YYYY-MM-DD 형식을 YYYYMMDD로 변환
+                dateParam = dateInput.value.replace(/-/g, '');
+            }
+
+            // API URL 구성
+            let apiUrl = '/api/stocks';
+            if (dateParam) {
+                apiUrl += `?date=${dateParam}`;
+            }
+
+            fetch(apiUrl)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        allStocks = data.data;
+                        filterAndDisplayStocks();
+                    } else {
+                        showError(data.error || '데이터를 불러오는데 실패했습니다.');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    showError('서버 오류가 발생했습니다.');
+                });
+        }
+
+        function displayStocks(stocks) {
+            if (stocks.length === 0) {
+                content.innerHTML = '<div class="error">데이터가 없습니다.</div>';
+                return;
+            }
+
+            let html = `
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="cursor: pointer;" onclick="sortTable('rank')">순위 ↕️</th>
+                                <th style="cursor: pointer;" onclick="sortTable('code')">종목코드 ↕️</th>
+                                <th style="cursor: pointer;" onclick="sortTable('name')">종목명 ↕️</th>
+                                <th style="cursor: pointer;" onclick="sortTable('market')">시장 ↕️</th>
+                                <th style="cursor: pointer;" onclick="sortTable('price')">종가 ↕️</th>
+                                <th style="cursor: pointer;" onclick="sortTable('change')">전일대비 ↕️</th>
+                                <th style="cursor: pointer;" onclick="sortTable('volume')">거래량 ↕️</th>
+                                <th style="cursor: pointer;" onclick="sortTable('marketCap')">시가총액 ↕️</th>
+                                <th>기준일자</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+
+            stocks.forEach(stock => {
+                html += `
+                    <tr>
+                        <td class="rank">${stock.rank}</td>
+                        <td class="code">${stock.code}</td>
+                        <td class="name">${stock.name}</td>
+                        <td>${formatMarket(stock.market)}</td>
+                        <td class="price">${formatNumber(stock.price)}원</td>
+                        <td>${formatChange(stock.change, stock.changeRate)}</td>
+                        <td class="volume">${formatNumber(stock.volume)}</td>
+                        <td class="market-cap">${formatNumber(stock.marketCap)}원</td>
+                        <td>${formatDate(stock.date)}</td>
+                    </tr>
+                `;
+            });
+
+            html += `
+                        </tbody>
+                    </table>
+                </div>
+            `;
+
+            document.getElementById('content').innerHTML = html;
+        }
+
+        function updateStats(stocks) {
+            if (stocks.length === 0) return;
+
+            document.getElementById('total-count').textContent = stocks.length;
+            
+            const avgPrice = Math.round(stocks.reduce((sum, s) => sum + s.price, 0) / stocks.length);
+            document.getElementById('avg-price').textContent = formatNumber(avgPrice) + '원';
+
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('ko-KR');
+            document.getElementById('last-update').textContent = timeStr;
+
+            document.getElementById('stats').style.display = 'flex';
+        }
+
+        function showError(message) {
+            document.getElementById('content').innerHTML = `
+                <div class="error">
+                    <p>❌ ${message}</p>
+                    <p style="margin-top: 10px; font-size: 0.9em; color: #999;">
+                        API 서버가 응답하지 않거나 데이터가 없을 수 있습니다.
+                    </p>
+                </div>
+            `;
+        }
+
+        // 검색 및 필터 이벤트 리스너
+        document.addEventListener('DOMContentLoaded', function() {
+            // 오늘 날짜를 기본값으로 설정
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('date-input').value = today;
+            
+            loadStocks();
+            
+            document.getElementById('date-input').addEventListener('change', loadStocks);
+            document.getElementById('search-input').addEventListener('input', filterAndDisplayStocks);
+            document.getElementById('market-filter').addEventListener('change', filterAndDisplayStocks);
+        });
+    </script>
+</body>
+</html>
+
